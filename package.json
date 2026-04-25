@@ -1,0 +1,34 @@
+{
+  "name": "bots-email",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "bots.email inbound gateway + agent runner",
+  "scripts": {
+    "postinstall": "./scripts/setup-hooks.sh",
+    "build": "./scripts/build.sh",
+    "clean": "./scripts/clean.sh",
+    "lint": "./scripts/lint-all.sh",
+    "format": "./scripts/format-all.sh",
+    "test": "./scripts/test.sh"
+  },
+  "workspaces": [
+    "node/packages/service/*",
+    "node/packages/ui/*",
+    "node/packages/lib/*"
+  ],
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@types/node": "^22.10.2",
+    "eslint": "^9.17.0",
+    "globals": "^15.15.0",
+    "prettier": "^3.4.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.51.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
+

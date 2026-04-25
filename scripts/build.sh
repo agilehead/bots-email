@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "Building bots-email..."
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+# Parse command line arguments
+CLEAN=false
+INSTALL=false
+NO_FORMAT=false
+
+for arg in "$@"; do
+  case $arg in
+    --clean)
+      CLEAN=true
+      shift
+      ;;
+    --install)
+      INSTALL=true
+      shift
+      ;;
+    --no-format)
+      NO_FORMAT=true
+      shift
+      ;;
+    *)
+      # Unknown option
+      ;;
+  esac
+done
+
+# Clean if requested
+if [ "$CLEAN" = true ]; then
+  echo -e "${YELLOW}Cleaning build artifacts...${NC}"
+  ./scripts/clean.sh
+fi
+
+# Install dependencies if requested or if node_modules doesn't exist
+if [ "$INSTALL" = true ] || [ ! -d "node_modules" ]; then
+  echo -e "${YELLOW}Installing dependencies...${NC}"
+  npm install
+fi
+
+# Packages to build in order (path:name format)
+# NOTE: Keep this list ordered by dependency direction. Update as packages are added.
+PACKAGES=(
+  "lib/logger:logger"
+  "lib/bots-email-db:bots-email-db"
+  "service/gateway:service-gateway"
+  "service/admin-api:service-admin-api"
+  "ui/admin-ui:ui-admin-ui"
+)
+
+for pkg_entry in "${PACKAGES[@]}"; do
+  pkg_path="${pkg_entry%%:*}"
+  pkg_name="${pkg_entry##*:}"
+  pkg="node/packages/$pkg_path"
+
+  if [ ! -f "$pkg/package.json" ]; then
+    continue
+  fi
+
+  echo -e "${GREEN}Building $pkg_name...${NC}"
+
+  if node -e "process.exit(require('./$pkg/package.json').scripts?.build ? 0 : 1)" 2>/dev/null; then
+    echo "  Compiling TypeScript..."
+    (cd "$pkg" && npm run build)
+  else
+    echo "  No build script found, skipping..."
+  fi
+done
+
+if [ "$NO_FORMAT" = false ]; then
+  echo -e "${YELLOW}Formatting code...${NC}"
+  ./scripts/format-all.sh
+fi
+
+echo -e "${GREEN}Build completed successfully!${NC}"
+
